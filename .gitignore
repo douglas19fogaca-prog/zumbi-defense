@@ -1,0 +1,8 @@
+.godot/
+build/
+apk/
+*.apk
+*.idsig
+*.keystore
+*.jks
+SENHA.txt
