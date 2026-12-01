@@ -34,3 +34,7 @@ Tower defense de apocalipse zumbi para Android, feito em **Godot 4.3** (GDScript
 - `scripts/main.gd`: mapa, ondas, dinheiro, interface e configuração de torres/zumbis (tabelas `TOWERS`, `ZOMBIES`, `WAVES` no topo, fáceis de ajustar).
 - `scripts/zombie.gd`: movimento e vida dos zumbis.
 - `scripts/tower.gd`: mira, tiro e melhoria das torres.
+
+## Baixar o APK
+Abra este link no celular Android:
+https://github.com/douglas19fogaca-prog/zumbi-defense/raw/main/download/zumbi-defense-v0.1.apk

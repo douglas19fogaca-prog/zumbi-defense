@@ -6,3 +6,6 @@ apk/
 *.keystore
 *.jks
 SENHA.txt
+
+# APK publicado para download direto
+!download/*.apk
