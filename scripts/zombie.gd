@@ -1,6 +1,8 @@
 extends Node2D
 ## Zumbi que anda pela estrada até o abrigo.
 
+const Art := preload("res://scripts/art.gd")
+
 signal died(zombie: Node2D, reward: int)
 signal reached_end(zombie: Node2D, damage: int)
 
@@ -15,6 +17,8 @@ var reward := 5
 var damage := 1
 var radius := 14.0
 var color := Color(0.4, 0.55, 0.3)
+var shirt := Color(0.3, 0.35, 0.5)
+var kind := ""
 var dead := false
 
 var _dir := Vector2.RIGHT
@@ -31,6 +35,8 @@ func setup(data: Dictionary, hp_mult: float, p: PackedVector2Array) -> void:
 	damage = data.damage
 	radius = data.radius
 	color = data.color
+	shirt = data.shirt
+	kind = data.kind
 	position = path[0]
 	_wobble = randf() * TAU
 	add_to_group("zombies")
@@ -76,22 +82,22 @@ func take_damage(amount: float) -> void:
 
 func _draw() -> void:
 	var r := radius
-	var bob := Vector2(0, sin(_wobble) * 2.0)
-	var side := _dir.orthogonal()
-	# Braços esticados para frente, como todo zumbi que se preze.
-	var arm_color := color.darkened(0.3)
-	draw_line(bob + side * r * 0.6, bob + side * r * 0.5 + _dir * r * 1.5, arm_color, 4.0)
-	draw_line(bob - side * r * 0.6, bob - side * r * 0.5 + _dir * r * 1.5, arm_color, 4.0)
-	var body := Color.WHITE if _hit_flash > 0.0 else color
-	draw_circle(bob, r, body)
-	draw_arc(bob, r, 0.0, TAU, 24, color.darkened(0.5), 2.0)
-	# Olhos vermelhos.
-	var eye_base := bob + _dir * r * 0.45
-	draw_circle(eye_base + side * r * 0.3, r * 0.16, Color(1, 0.15, 0.1))
-	draw_circle(eye_base - side * r * 0.3, r * 0.16, Color(1, 0.15, 0.1))
+	var ang := _dir.angle()
+	var step := sin(_wobble)
+	Art.shadow(self, Vector2.ZERO, r * 1.1, 0.35)
+	var tex: Texture2D = Art.ZOMBIE_TEX[kind]
+	# A imagem tem o zumbi olhando para a direita, com os braços à frente.
+	var length := r * 5.0
+	var sz := Vector2(length, length * tex.get_height() / tex.get_width())
+	draw_set_transform(Vector2.ZERO, ang + step * 0.1, Vector2(1.0 + step * 0.04, 1.0))
+	var mod := Color(2.2, 1.6, 1.6) if _hit_flash > 0.0 else Color.WHITE
+	draw_texture_rect(tex, Rect2(Vector2(-length * 0.42, -sz.y / 2.0), sz), false, mod)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# Barra de vida.
 	if hp < max_hp:
-		var w := r * 2.0
-		var top := Vector2(-r, -r - 12)
-		draw_rect(Rect2(top, Vector2(w, 5)), Color(0.25, 0.05, 0.05))
-		draw_rect(Rect2(top, Vector2(w * hp / max_hp, 5)), Color(0.4, 0.9, 0.3))
+		var w := maxf(28.0, r * 2.2)
+		var top := Vector2(-w / 2.0, -r - 18)
+		draw_rect(Rect2(top - Vector2(1, 1), Vector2(w + 2, 7)), Color(0, 0, 0, 0.7))
+		var f := clampf(hp / max_hp, 0.0, 1.0)
+		var col := Art.GOOD if f > 0.5 else (Art.ACCENT if f > 0.25 else Art.DANGER)
+		draw_rect(Rect2(top, Vector2(w * f, 5)), col)

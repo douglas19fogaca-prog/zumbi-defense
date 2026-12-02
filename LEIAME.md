@@ -1,12 +1,12 @@
-# Zumbi Defense (protótipo v0.1)
+# Zumbi Defense (v0.3)
 
 Tower defense de apocalipse zumbi para Android, feito em **Godot 4.3** (GDScript).
 
 ## Como jogar
-- Toque num círculo vazio ao lado da estrada e escolha uma torre.
+- Toque num ponto **+** ao lado da estrada e escolha uma torre no menu que aparece.
 - Toque numa torre para melhorar (até nível 3) ou vender (devolve 60%).
 - Aperte **Iniciar onda** quando estiver pronto. São 10 ondas; se 20 vidas acabarem, o abrigo cai.
-- **Vel. 1x/2x** acelera o jogo.
+- O botão **1x/2x** acelera o jogo.
 
 | Torre | Custo | Ponto forte |
 |---|---|---|
@@ -34,6 +34,10 @@ Tower defense de apocalipse zumbi para Android, feito em **Godot 4.3** (GDScript
 - `scripts/main.gd`: mapa, ondas, dinheiro, interface e configuração de torres/zumbis (tabelas `TOWERS`, `ZOMBIES`, `WAVES` no topo, fáceis de ajustar).
 - `scripts/zombie.gd`: movimento e vida dos zumbis.
 - `scripts/tower.gd`: mira, tiro e melhoria das torres.
+- `scripts/art.gd`: desenho das torres, ícones e cores da interface.
+- `assets/`: imagens do jogo (chão, asfalto, zumbis, torres, prédios, carros, árvore, abrigo), geradas com IA no Magic Patterns e recortadas para fundo transparente.
+- `scripts/draw_layer.gd`: camada auxiliar de desenho (mapa, terrenos, manchas).
+- `fonts/`: fonte Russo One (licença livre OFL, em `fonts/OFL.txt`).
 
 ## Baixar o APK
 Abra este link no celular Android:
