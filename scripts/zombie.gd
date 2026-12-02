@@ -1,6 +1,8 @@
 extends Node2D
 ## Zumbi que anda pela estrada até o abrigo.
 
+const Art := preload("res://scripts/art.gd")
+
 signal died(zombie: Node2D, reward: int)
 signal reached_end(zombie: Node2D, damage: int)
 
@@ -15,6 +17,8 @@ var reward := 5
 var damage := 1
 var radius := 14.0
 var color := Color(0.4, 0.55, 0.3)
+var shirt := Color(0.3, 0.35, 0.5)
+var kind := ""
 var dead := false
 
 var _dir := Vector2.RIGHT
@@ -31,6 +35,8 @@ func setup(data: Dictionary, hp_mult: float, p: PackedVector2Array) -> void:
 	damage = data.damage
 	radius = data.radius
 	color = data.color
+	shirt = data.shirt
+	kind = data.kind
 	position = path[0]
 	_wobble = randf() * TAU
 	add_to_group("zombies")
@@ -76,22 +82,45 @@ func take_damage(amount: float) -> void:
 
 func _draw() -> void:
 	var r := radius
-	var bob := Vector2(0, sin(_wobble) * 2.0)
-	var side := _dir.orthogonal()
+	var ang := _dir.angle()
+	var step := sin(_wobble)
+	Art.shadow(self, Vector2.ZERO, r * 1.05, 0.3)
+	draw_set_transform(Vector2.ZERO, ang + step * 0.08, Vector2.ONE)
+	var flash := _hit_flash > 0.0
+	var skin := Color(1, 1, 1) if flash else color
+	var cloth := Color(1, 0.9, 0.9) if flash else shirt
+	# Pernas: uma para frente, outra para trás.
+	var leg := Color(0.2, 0.2, 0.25) if kind != "tanque" else Color(0.25, 0.2, 0.18)
+	draw_circle(Vector2(step * r * 0.45, r * 0.45), r * 0.3, leg)
+	draw_circle(Vector2(-step * r * 0.45, -r * 0.45), r * 0.3, leg)
 	# Braços esticados para frente, como todo zumbi que se preze.
-	var arm_color := color.darkened(0.3)
-	draw_line(bob + side * r * 0.6, bob + side * r * 0.5 + _dir * r * 1.5, arm_color, 4.0)
-	draw_line(bob - side * r * 0.6, bob - side * r * 0.5 + _dir * r * 1.5, arm_color, 4.0)
-	var body := Color.WHITE if _hit_flash > 0.0 else color
-	draw_circle(bob, r, body)
-	draw_arc(bob, r, 0.0, TAU, 24, color.darkened(0.5), 2.0)
-	# Olhos vermelhos.
-	var eye_base := bob + _dir * r * 0.45
-	draw_circle(eye_base + side * r * 0.3, r * 0.16, Color(1, 0.15, 0.1))
-	draw_circle(eye_base - side * r * 0.3, r * 0.16, Color(1, 0.15, 0.1))
+	for sgn in [-1.0, 1.0]:
+		var sh := Vector2(r * 0.1, sgn * r * 0.75)
+		var hand := Vector2(r * 1.45 + sgn * step * r * 0.2, sgn * r * 0.55)
+		draw_line(sh, hand, cloth.darkened(0.15), r * 0.42)
+		draw_circle(hand, r * 0.24, skin.darkened(0.1))
+	# Tronco (camisa rasgada) e cabeça.
+	Art.ellipse(self, Vector2.ZERO, r * 0.7, r * 1.0, cloth.darkened(0.35))
+	Art.ellipse(self, Vector2.ZERO, r * 0.62, r * 0.92, cloth)
+	draw_circle(Vector2(-r * 0.15, r * 0.35), r * 0.18, cloth.darkened(0.3))
+	draw_circle(Vector2(r * 0.2, -r * 0.5), r * 0.12, Color(0.5, 0.08, 0.06))
+	var head := Vector2(r * 0.25, 0)
+	draw_circle(head, r * 0.5, skin.darkened(0.35))
+	draw_circle(head, r * 0.45, skin)
+	draw_circle(head + Vector2(-r * 0.15, -r * 0.1), r * 0.28, skin.darkened(0.25))
+	if kind == "tanque":
+		draw_arc(head, r * 0.47, PI * 0.6, PI * 1.4, 12, Color(0.15, 0.15, 0.15), r * 0.12)
+	# Olhos vermelhos brilhando.
+	for sgn in [-1.0, 1.0]:
+		var e := head + Vector2(r * 0.28, sgn * r * 0.17)
+		draw_circle(e, r * 0.15, Color(1, 0.2, 0.1, 0.35))
+		draw_circle(e, r * 0.08, Color(1, 0.3, 0.15))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# Barra de vida.
 	if hp < max_hp:
-		var w := r * 2.0
-		var top := Vector2(-r, -r - 12)
-		draw_rect(Rect2(top, Vector2(w, 5)), Color(0.25, 0.05, 0.05))
-		draw_rect(Rect2(top, Vector2(w * hp / max_hp, 5)), Color(0.4, 0.9, 0.3))
+		var w := maxf(28.0, r * 2.2)
+		var top := Vector2(-w / 2.0, -r - 16)
+		draw_rect(Rect2(top - Vector2(1, 1), Vector2(w + 2, 7)), Color(0, 0, 0, 0.7))
+		var f := clampf(hp / max_hp, 0.0, 1.0)
+		var col := Art.GOOD if f > 0.5 else (Art.ACCENT if f > 0.25 else Art.DANGER)
+		draw_rect(Rect2(top, Vector2(w * f, 5)), col)
