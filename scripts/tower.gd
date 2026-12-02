@@ -109,11 +109,12 @@ func _draw() -> void:
 		var layers := [[1.0, Color(0.85, 0.2, 0.05, 0.45)], [0.8, Color(1.0, 0.5, 0.1, 0.6)],
 				[0.5, Color(1.0, 0.9, 0.4, 0.75)]]
 		for layer in layers:
-			var pts := PackedVector2Array([_aim * 22.0])
+			var pts := PackedVector2Array([_aim * 27.0])
 			for i in 11:
 				var a := -FLAME_HALF_ANGLE + FLAME_HALF_ANGLE * 2.0 * i / 10.0
 				pts.append(_aim.rotated(a * layer[0]) * reach * layer[0] * (0.8 + randf() * 0.2))
-			draw_colored_polygon(pts, layer[1])
+			if not Geometry2D.triangulate_polygon(pts).is_empty():
+				draw_colored_polygon(pts, layer[1])
 		for i in 6:
 			var a := randf_range(-FLAME_HALF_ANGLE, FLAME_HALF_ANGLE)
 			draw_circle(_aim.rotated(a) * reach * randf_range(0.3, 1.0), randf_range(2, 4),
@@ -122,7 +123,7 @@ func _draw() -> void:
 	Art.tower(self, kind, level, Vector2.ZERO, _aim.angle(), _recoil, s)
 	# Tiro: rastro e clarão na boca do cano.
 	if _shot_time > 0.0:
-		var muzzle: Vector2 = _aim * (34.0 if kind == "atirador" else 30.0)
+		var muzzle: Vector2 = _aim * 35.0
 		draw_line(muzzle, _shot_target, Color(1, 0.9, 0.5, 0.9), 2.0 if kind == "atirador" else 1.5)
 		Art.star(self, muzzle, 9.0, Color(1, 0.8, 0.3), 6, 0.4)
 		draw_circle(muzzle, 3.5, Color(1, 1, 0.85))

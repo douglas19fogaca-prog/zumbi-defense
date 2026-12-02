@@ -1,4 +1,4 @@
-# Zumbi Defense (v0.2)
+# Zumbi Defense (v0.3)
 
 Tower defense de apocalipse zumbi para Android, feito em **Godot 4.3** (GDScript).
 
@@ -34,7 +34,8 @@ Tower defense de apocalipse zumbi para Android, feito em **Godot 4.3** (GDScript
 - `scripts/main.gd`: mapa, ondas, dinheiro, interface e configuração de torres/zumbis (tabelas `TOWERS`, `ZOMBIES`, `WAVES` no topo, fáceis de ajustar).
 - `scripts/zombie.gd`: movimento e vida dos zumbis.
 - `scripts/tower.gd`: mira, tiro e melhoria das torres.
-- `scripts/art.gd`: desenho das torres, ícones e cores da interface (tudo em código, sem imagens).
+- `scripts/art.gd`: desenho das torres, ícones e cores da interface.
+- `assets/`: imagens do jogo (chão, asfalto, zumbis, torres, prédios, carros, árvore, abrigo), geradas com IA no Magic Patterns e recortadas para fundo transparente.
 - `scripts/draw_layer.gd`: camada auxiliar de desenho (mapa, terrenos, manchas).
 - `fonts/`: fonte Russo One (licença livre OFL, em `fonts/OFL.txt`).
 

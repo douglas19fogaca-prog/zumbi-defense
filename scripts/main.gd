@@ -139,6 +139,7 @@ func _ready() -> void:
 	_generate_scenery()
 	var map := DrawLayer.new()
 	map.draw_fn = _draw_map
+	map.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	add_child(map)
 	var splats := DrawLayer.new()
 	splats.draw_fn = _draw_splats
@@ -842,60 +843,50 @@ func _generate_scenery() -> void:
 func _draw_map(ci: CanvasItem) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
-	# Chão: terra e mato misturados.
-	ci.draw_rect(Rect2(0, 0, 1280, 720), Color(0.25, 0.28, 0.18))
+	# Chão: textura de mato e terra repetida, com manchas para quebrar a repetição.
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(0.6, 0.6))
+	ci.draw_texture_rect(Art.GROUND_TEX, Rect2(0, 0, 1280 / 0.6, 720 / 0.6), true)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for g in _ground_blobs:
 		var col: Color = g[2]
-		col.a = 0.55
+		col.a = 0.16
 		ci.draw_circle(g[0], g[1], col)
-	for t in _tufts:
-		var c := Color(0.36, 0.42, 0.22, 0.8)
-		ci.draw_line(t, t + Vector2(-3, -6), c, 1.5)
-		ci.draw_line(t, t + Vector2(0, -8), c, 1.5)
-		ci.draw_line(t, t + Vector2(3, -6), c, 1.5)
-	# Estrada: acostamento de terra, meio-fio e asfalto.
-	var edge := Color(0.36, 0.31, 0.22)
-	_road_band(ci, ROAD_WIDTH + 26, edge)
-	_road_band(ci, ROAD_WIDTH + 8, Color(0.5, 0.48, 0.43))
-	_road_band(ci, ROAD_WIDTH, Color(0.22, 0.22, 0.23))
-	for i in 60:
-		var seg := rng.randi() % (_path.size() - 1)
-		var p := _path[seg].lerp(_path[seg + 1], rng.randf())
-		p += (_path[seg + 1] - _path[seg]).normalized().orthogonal() * rng.randf_range(-20, 20)
-		ci.draw_circle(p, rng.randf_range(6, 16), Color(0.27, 0.27, 0.27, 0.5))
-	for cr in _cracks:
-		ci.draw_polyline(cr, Color(0.1, 0.1, 0.1, 0.8), 1.5)
+	# Estrada: acostamento de terra, meio-fio e asfalto rachado.
+	_road_band(ci, ROAD_WIDTH + 26, Color(0.3, 0.26, 0.2, 0.75))
+	_road_band(ci, ROAD_WIDTH + 8, Color(0.45, 0.43, 0.4))
+	_road_textured(ci, ROAD_WIDTH)
 	for i in _path.size() - 1:
-		ci.draw_dashed_line(_path[i], _path[i + 1], Color(0.85, 0.75, 0.3, 0.55), 3.0, 16.0)
+		ci.draw_dashed_line(_path[i], _path[i + 1], Color(0.85, 0.75, 0.3, 0.4), 3.0, 16.0)
 	# Manchas de sangue antigas no asfalto.
 	for i in 10:
 		var seg := rng.randi() % (_path.size() - 1)
 		var p := _path[seg].lerp(_path[seg + 1], rng.randf())
-		_blood(ci, p, rng.randf_range(8, 14), rng.randi(), 0.45)
-	# Névoa de onde os zumbis vêm.
-	ci.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(220, 0), Vector2(220, 720), Vector2(0, 720)]),
-			PackedColorArray([Color(0.05, 0.08, 0.04, 0.75), Color(0.05, 0.08, 0.04, 0.0),
-			Color(0.05, 0.08, 0.04, 0.0), Color(0.05, 0.08, 0.04, 0.75)]))
-	# Carros abandonados.
+		_blood(ci, p, rng.randf_range(8, 14), rng.randi(), 0.4)
+	# Carros abandonados e prédios em ruínas.
 	for car in _cars:
 		_draw_car(ci, car[0], car[1], car[2])
-	# Prédios em ruínas, com sombra e telhado.
 	for b in _buildings:
 		_draw_building(ci, b, rng)
-	# Abrigo dos sobreviventes.
 	_draw_shelter(ci)
+	# Névoa de onde os zumbis vêm.
+	ci.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(220, 0), Vector2(220, 720), Vector2(0, 720)]),
+			PackedColorArray([Color(0.04, 0.06, 0.03, 0.8), Color(0.04, 0.06, 0.03, 0.0),
+			Color(0.04, 0.06, 0.03, 0.0), Color(0.04, 0.06, 0.03, 0.8)]))
 
 
 ## Árvores ficam por cima dos zumbis (copas), então têm uma camada própria.
 func _draw_overlay_scenery(ci: CanvasItem) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
 	for t in _trees:
 		var p := Vector2(t.x, t.y)
-		var r: float = t.z
-		ci.draw_circle(p + Vector2(7, 9), r, Color(0, 0, 0, 0.3))
-		ci.draw_circle(p, r, Color(0.16, 0.22, 0.12))
-		ci.draw_circle(p + Vector2(-r * 0.3, -r * 0.25), r * 0.7, Color(0.22, 0.3, 0.15))
-		ci.draw_circle(p + Vector2(r * 0.35, -r * 0.1), r * 0.55, Color(0.2, 0.27, 0.14))
-		ci.draw_circle(p + Vector2(-r * 0.35, -r * 0.4), r * 0.3, Color(0.3, 0.38, 0.2))
+		var d: float = t.z * 2.4
+		var rot := rng.randf() * TAU
+		ci.draw_set_transform(p + Vector2(8, 10), rot, Vector2.ONE)
+		ci.draw_texture_rect(Art.TREE_TEX, Rect2(-d / 2, -d / 2, d, d), false, Color(0, 0, 0, 0.35))
+		ci.draw_set_transform(p, rot, Vector2.ONE)
+		ci.draw_texture_rect(Art.TREE_TEX, Rect2(-d / 2, -d / 2, d, d), false)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# Moldura escura nas bordas.
 	var dark := Color(0, 0, 0, 0.45)
 	var clear := Color(0, 0, 0, 0)
@@ -938,7 +929,7 @@ func _draw_splats(ci: CanvasItem) -> void:
 func _blood(ci: CanvasItem, p: Vector2, r: float, seed_value: int, alpha: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var col := Color(0.42, 0.05, 0.04, alpha)
+	var col := Color(0.33, 0.04, 0.03, alpha)
 	ci.draw_circle(p, r, col)
 	for i in 6:
 		var d := Vector2.from_angle(rng.randf() * TAU)
@@ -952,86 +943,53 @@ func _road_band(ci: CanvasItem, width: float, color: Color) -> void:
 		ci.draw_circle(p, width / 2.0, color)
 
 
-func _draw_car(ci: CanvasItem, pos: Vector2, ang: float, color: Color) -> void:
+## Asfalto com textura: um retângulo por trecho e um círculo em cada curva.
+func _road_textured(ci: CanvasItem, width: float) -> void:
+	var uv_scale := 1.0 / 300.0
+	for i in _path.size() - 1:
+		var a := _path[i]
+		var b := _path[i + 1]
+		var n := (b - a).normalized().orthogonal() * width / 2.0
+		var pts := PackedVector2Array([a + n, b + n, b - n, a - n])
+		_textured_poly(ci, pts, uv_scale)
+	for p in _path:
+		var pts := PackedVector2Array()
+		for k in 24:
+			pts.append(p + Vector2.from_angle(TAU * k / 24.0) * width / 2.0)
+		_textured_poly(ci, pts, uv_scale)
+
+
+func _textured_poly(ci: CanvasItem, pts: PackedVector2Array, uv_scale: float) -> void:
+	var uvs := PackedVector2Array()
+	for q in pts:
+		uvs.append(q * uv_scale)
+	ci.draw_colored_polygon(pts, Color(0.68, 0.68, 0.7), uvs, Art.ASPHALT_TEX)
+
+
+func _draw_car(ci: CanvasItem, pos: Vector2, ang: float, _color: Color) -> void:
+	var sz := Vector2(66, 66 * Art.CAR_TEX.get_height() / float(Art.CAR_TEX.get_width()))
+	var r := Rect2(-sz / 2.0, sz)
 	ci.draw_set_transform(pos + Vector2(5, 7), ang, Vector2.ONE)
-	Art.rounded_rect(ci, Rect2(-26, -13, 52, 26), 7, Color(0, 0, 0, 0.35))
+	ci.draw_texture_rect(Art.CAR_TEX, r, false, Color(0, 0, 0, 0.4))
 	ci.draw_set_transform(pos, ang, Vector2.ONE)
-	Art.rounded_rect(ci, Rect2(-26, -13, 52, 26), 7, color.darkened(0.45))
-	Art.rounded_rect(ci, Rect2(-24, -11, 48, 22), 6, color)
-	ci.draw_rect(Rect2(-6, -9, 18, 18), color.darkened(0.15))
-	ci.draw_rect(Rect2(10, -9, 7, 18), Color(0.12, 0.16, 0.2))
-	ci.draw_rect(Rect2(-12, -9, 5, 18), Color(0.12, 0.16, 0.2))
-	# Ferrugem e capô amassado.
-	ci.draw_circle(Vector2(-18, 5), 5, Color(0.45, 0.25, 0.1, 0.8))
-	ci.draw_circle(Vector2(20, -6), 3, Color(0.45, 0.25, 0.1, 0.8))
-	ci.draw_line(Vector2(14, 7), Vector2(22, 2), Color(0, 0, 0, 0.4), 1.5)
+	ci.draw_texture_rect(Art.CAR_TEX, r, false)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_building(ci: CanvasItem, b: Rect2, rng: RandomNumberGenerator) -> void:
-	ci.draw_rect(Rect2(b.position + Vector2(9, 9), b.size), Color(0, 0, 0, 0.35))
-	var tones := [Color(0.42, 0.38, 0.34), Color(0.36, 0.36, 0.38), Color(0.45, 0.33, 0.28),
-			Color(0.38, 0.4, 0.35)]
-	var wall: Color = tones[rng.randi() % tones.size()]
-	ci.draw_rect(b, wall.darkened(0.4))
-	var roof := b.grow(-4)
-	ci.draw_rect(roof, wall)
-	# Telhado com faixas e uma metade levemente mais escura (cumeeira).
-	var horizontal := b.size.x >= b.size.y
-	if horizontal:
-		ci.draw_rect(Rect2(roof.position, Vector2(roof.size.x, roof.size.y / 2.0)), wall.lightened(0.06))
-		var y := roof.position.y + 6
-		while y < roof.end.y:
-			ci.draw_line(Vector2(roof.position.x, y), Vector2(roof.end.x, y), Color(0, 0, 0, 0.12), 1.0)
-			y += 7
-	else:
-		ci.draw_rect(Rect2(roof.position, Vector2(roof.size.x / 2.0, roof.size.y)), wall.lightened(0.06))
-		var x := roof.position.x + 6
-		while x < roof.end.x:
-			ci.draw_line(Vector2(x, roof.position.y), Vector2(x, roof.end.y), Color(0, 0, 0, 0.12), 1.0)
-			x += 7
-	# Buraco no telhado e entulho.
-	var hole := roof.position + Vector2(rng.randf_range(0.25, 0.75) * roof.size.x, rng.randf_range(0.25, 0.75) * roof.size.y)
-	var hr := minf(roof.size.x, roof.size.y) * rng.randf_range(0.15, 0.25)
-	var pts := PackedVector2Array()
-	for i in 7:
-		pts.append(hole + Vector2.from_angle(TAU * i / 7.0) * hr * rng.randf_range(0.6, 1.2))
-	ci.draw_colored_polygon(pts, Color(0.08, 0.08, 0.07))
-	for i in 5:
-		var d := Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * (b.size / 2.0 + Vector2(10, 10))
-		ci.draw_circle(b.get_center() + d, rng.randf_range(2, 4), wall.darkened(0.25))
-	if rng.randf() < 0.5:
-		var ac := Rect2(roof.position + Vector2(6, 6), Vector2(12, 10))
-		ci.draw_rect(ac, Color(0.6, 0.6, 0.6))
-		ci.draw_rect(ac, Color(0.2, 0.2, 0.2), false, 1.5)
-	ci.draw_rect(b, Color(0.08, 0.08, 0.08), false, 2.0)
+	ci.draw_rect(Rect2(b.position + Vector2(9, 9), b.size), Color(0, 0, 0, 0.4))
+	var tex: Texture2D = Art.ROOF_TEX[rng.randi() % Art.ROOF_TEX.size()]
+	ci.draw_texture_rect(tex, b, false)
+	ci.draw_rect(b, Color(0.05, 0.05, 0.05, 0.8), false, 2.0)
 
 
 func _draw_shelter(ci: CanvasItem) -> void:
 	var r := SHELTER_RECT
 	ci.draw_rect(Rect2(r.position + Vector2(10, 10), r.size), Color(0, 0, 0, 0.4))
-	ci.draw_rect(r, Color(0.3, 0.3, 0.28))
-	ci.draw_rect(r.grow(-6), Color(0.44, 0.44, 0.4))
-	ci.draw_rect(r.grow(-18), Color(0.38, 0.38, 0.35))
-	# Muro de sacos de areia na frente (lado da estrada).
-	for i in 7:
-		var y := r.position.y + 12 + i * 20
-		if absf(y + 6 - 560) < 26:
-			continue
-		Art.ellipse(ci, Vector2(r.position.x - 4, y + 6), 8, 11, Color(0.4, 0.34, 0.22))
-		Art.ellipse(ci, Vector2(r.position.x - 5, y + 5), 7, 10, Color(0.68, 0.59, 0.4))
-	# Portão.
-	ci.draw_rect(Rect2(r.position.x - 2, 540, 14, 40), Color(0.35, 0.22, 0.12))
-	ci.draw_rect(Rect2(r.position.x - 2, 540, 14, 40), Color(0.15, 0.1, 0.05), false, 2.0)
-	# Bandeira e placa.
-	var pole := r.position + Vector2(r.size.x - 22, 22)
-	ci.draw_circle(pole, 4, Color(0.2, 0.2, 0.2))
-	ci.draw_colored_polygon(PackedVector2Array([pole, pole + Vector2(-30, -6), pole + Vector2(-26, 8)]),
-			Color(0.3, 0.6, 0.25))
-	var plate := Rect2(r.position.x + 10, r.position.y + 50, r.size.x - 20, 30)
+	ci.draw_texture_rect(Art.SHELTER_TEX, r, false)
+	var plate := Rect2(r.position.x + 12, r.position.y - 30, r.size.x - 24, 26)
+	ci.draw_rect(Rect2(plate.position + Vector2(3, 3), plate.size), Color(0, 0, 0, 0.4))
 	ci.draw_rect(plate, Color(0.55, 0.38, 0.2))
 	ci.draw_rect(plate, Color(0.2, 0.12, 0.05), false, 2.0)
-	ci.draw_string(Art.FONT, plate.position + Vector2(0, 22), "ABRIGO", HORIZONTAL_ALIGNMENT_CENTER,
-			plate.size.x, 17, Color(0.98, 0.93, 0.8))
-	ci.draw_circle(r.position + Vector2(30, 120), 8, Color(0.25, 0.25, 0.25))
-	ci.draw_circle(r.position + Vector2(60, 130), 6, Color(0.5, 0.25, 0.15))
+	ci.draw_string(Art.FONT, plate.position + Vector2(0, 19), "ABRIGO", HORIZONTAL_ALIGNMENT_CENTER,
+			plate.size.x, 15, Color(0.98, 0.93, 0.8))
